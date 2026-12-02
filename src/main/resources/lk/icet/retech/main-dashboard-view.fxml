@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.Separator?>
+<?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.StackPane?>
+<?import javafx.scene.layout.VBox?>
+
+<BorderPane xmlns="http://javafx.com/javafx/21"
+            xmlns:fx="http://javafx.com/fxml/1"
+            fx:controller="lk.icet.retech.controller.MainDashboardController"
+            prefWidth="1280" prefHeight="760">
+
+    <!-- Left Navigation Sidebar -->
+    <left>
+        <VBox spacing="10" prefWidth="230" style="-fx-background-color: #1e293b;">
+            <padding>
+                <Insets top="20" right="14" bottom="20" left="14"/>
+            </padding>
+
+            <Label text="ReTech Repair" style="-fx-text-fill: white; -fx-font-size: 20px; -fx-font-weight: bold;"/>
+            <Label text="Management System" style="-fx-text-fill: #94a3b8; -fx-font-size: 12px;"/>
+
+            <Separator style="-fx-opacity: 0.3;"/>
+
+            <Button fx:id="btnCustomers" text="Customers" onAction="#showCustomers"
+                    maxWidth="Infinity" alignment="CENTER_LEFT"
+                    style="-fx-background-color: #334155; -fx-text-fill: white; -fx-font-size: 14px; -fx-padding: 10 14;"/>
+
+            <Button fx:id="btnSpareParts" text="Spare Parts" onAction="#showSpareParts"
+                    maxWidth="Infinity" alignment="CENTER_LEFT"
+                    style="-fx-background-color: #334155; -fx-text-fill: white; -fx-font-size: 14px; -fx-padding: 10 14;"/>
+
+            <Button fx:id="btnRepairJobs" text="Repair Jobs" onAction="#showRepairJobs"
+                    maxWidth="Infinity" alignment="CENTER_LEFT"
+                    style="-fx-background-color: #334155; -fx-text-fill: white; -fx-font-size: 14px; -fx-padding: 10 14;"/>
+
+            <Button fx:id="btnInvoices" text="Billing &amp; Invoices" onAction="#showInvoices"
+                    maxWidth="Infinity" alignment="CENTER_LEFT"
+                    style="-fx-background-color: #334155; -fx-text-fill: white; -fx-font-size: 14px; -fx-padding: 10 14;"/>
+
+            <Region VBox.vgrow="ALWAYS"/>
+
+            <Label text="Stage B - Integrated Build" style="-fx-text-fill: #64748b; -fx-font-size: 11px;"/>
+        </VBox>
+    </left>
+
+    <!-- Main Content Area -->
+    <center>
+        <VBox>
+            <HBox alignment="CENTER_LEFT" style="-fx-background-color: #f8fafc; -fx-border-color: #e2e8f0; -fx-border-width: 0 0 1 0;">
+                <padding>
+                    <Insets top="10" right="18" bottom="10" left="18"/>
+                </padding>
+                <Label fx:id="lblActiveSection" text="Active Module: Customers"
+                       style="-fx-font-size: 14px; -fx-font-weight: bold; -fx-text-fill: #334155;"/>
+            </HBox>
+
+            <StackPane fx:id="contentArea" VBox.vgrow="ALWAYS"/>
+        </VBox>
+    </center>
+
+</BorderPane>
