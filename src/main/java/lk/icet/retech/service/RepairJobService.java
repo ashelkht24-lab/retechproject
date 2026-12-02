@@ -1,74 +1,131 @@
 package lk.icet.retech.service;
 
+import lk.icet.retech.config.DatabaseConfig;
 import lk.icet.retech.dao.RepairJobDAO;
 import lk.icet.retech.model.RepairJob;
-import lk.icet.retech.util.ValidationUtil;
+import lk.icet.retech.model.RepairPartUsage;
 
 import java.math.BigDecimal;
+import java.sql.Connection;
 import java.sql.SQLException;
 import java.util.List;
 
 public class RepairJobService {
+
     private final RepairJobDAO repairJobDAO = new RepairJobDAO();
 
-    public boolean createJob(RepairJob job) throws SQLException {
-        validateJob(job, false);
-        if (ValidationUtil.isBlank(job.getStatus())) {
-            job.setStatus("PENDING");
+    public boolean processRepairIntake(RepairJob job) throws Exception {
+        Connection conn = null;
+        try {
+            conn = DatabaseConfig.getInstance().getConnection();
+            conn.setAutoCommit(false);
+
+            BigDecimal partsTotal = BigDecimal.ZERO;
+            for (RepairPartUsage usage : job.getUsedParts()) {
+                BigDecimal currentUnitPrice = repairJobDAO.getCurrentPartPrice(conn, usage.getPartId());
+                if (currentUnitPrice == null) {
+                    throw new Exception("Spare part not found: " + usage.getPartId());
+                }
+                usage.setRepairId(job.getRepairId());
+                usage.setUnitPriceAtIssue(currentUnitPrice);
+                partsTotal = partsTotal.add(usage.getLineTotal());
+            }
+
+            BigDecimal labor = job.getLaborCharge() != null ? job.getLaborCharge() : BigDecimal.ZERO;
+            job.setTotalAmount(labor.add(partsTotal));
+            if (job.getStatus() == null || job.getStatus().isBlank()) {
+                job.setStatus("PENDING");
+            }
+
+            if (!repairJobDAO.insertRepair(conn, job)) {
+                throw new Exception("Failed to insert repair record.");
+            }
+
+            for (RepairPartUsage usage : job.getUsedParts()) {
+                if (!repairJobDAO.insertRepairPartUsage(conn, usage)) {
+                    throw new Exception("Failed to record part usage for: " + usage.getPartId());
+                }
+                if (!repairJobDAO.deductSparePartStock(conn, usage.getPartId(), usage.getQtyUsed())) {
+                    throw new Exception("Insufficient stock for part: " + usage.getPartId());
+                }
+            }
+
+            conn.commit();
+            return true;
+
+        } catch (Exception e) {
+            if (conn != null) {
+                try {
+                    conn.rollback();
+                } catch (SQLException rollbackEx) {
+                    rollbackEx.printStackTrace();
+                }
+            }
+            throw e;
+        } finally {
+            if (conn != null) {
+                try {
+                    conn.setAutoCommit(true);
+                } catch (SQLException ex) {
+                    ex.printStackTrace();
+                }
+            }
         }
-        if (job.getLaborFee() == null) {
-            job.setLaborFee(BigDecimal.ZERO);
-        }
-        return repairJobDAO.save(job);
     }
 
-    public boolean updateJob(RepairJob job) throws SQLException {
-        validateJob(job, true);
-        if (job.getLaborFee() == null) {
-            job.setLaborFee(BigDecimal.ZERO);
+    public boolean cancelRepairAndRestoreStock(String repairId) throws Exception {
+        Connection conn = null;
+        try {
+            conn = DatabaseConfig.getInstance().getConnection();
+            conn.setAutoCommit(false);
+
+            String currentStatus = repairJobDAO.getRepairStatus(conn, repairId);
+            if (currentStatus == null) {
+                throw new Exception("Repair not found: " + repairId);
+            }
+            if ("CANCELLED".equalsIgnoreCase(currentStatus)) {
+                throw new Exception("Repair is already cancelled.");
+            }
+            if ("COMPLETED".equalsIgnoreCase(currentStatus)) {
+                throw new Exception("Completed repair cannot be cancelled.");
+            }
+
+            if (!repairJobDAO.updateRepairStatus(conn, repairId, "CANCELLED")) {
+                throw new Exception("Failed to update repair status to CANCELLED.");
+            }
+
+            List<RepairPartUsage> usedParts = repairJobDAO.getPartUsagesByRepairId(conn, repairId);
+            for (RepairPartUsage usage : usedParts) {
+                if (!repairJobDAO.restoreSparePartStock(conn, usage.getPartId(), usage.getQtyUsed())) {
+                    throw new Exception("Failed to restore stock for part: " + usage.getPartId());
+                }
+            }
+
+            conn.commit();
+            return true;
+
+        } catch (Exception e) {
+            if (conn != null) {
+                try {
+                    conn.rollback();
+                } catch (SQLException rollbackEx) {
+                    rollbackEx.printStackTrace();
+                }
+            }
+            throw e;
+        } finally {
+            if (conn != null) {
+                try {
+                    conn.setAutoCommit(true);
+                } catch (SQLException ex) {
+                    ex.printStackTrace();
+                }
+            }
         }
-        return repairJobDAO.update(job);
     }
 
-    public boolean deleteJob(int id) throws SQLException {
-        if (id <= 0) {
-            throw new IllegalArgumentException("Please select a repair job to delete.");
-        }
-        return repairJobDAO.delete(id);
-    }
-
-    public List<RepairJob> getAllJobs() throws SQLException {
-        return repairJobDAO.findAll();
-    }
-
-    public List<RepairJob> searchJobs(String keyword, String statusFilter) throws SQLException {
-        return repairJobDAO.search(keyword, statusFilter);
-    }
-
-    private void validateJob(RepairJob job, boolean requireId) {
-        if (job == null) {
-            throw new IllegalArgumentException("Repair job details are required.");
-        }
-        if (requireId && job.getId() <= 0) {
-            throw new IllegalArgumentException("Please select a repair job from the table first.");
-        }
-        if (ValidationUtil.isBlank(job.getJobCode())) {
-            throw new IllegalArgumentException("Job code is required.");
-        }
-        if (job.getCustomerId() <= 0) {
-            throw new IllegalArgumentException("Please enter a valid Customer ID.");
-        }
-        if (ValidationUtil.isBlank(job.getDeviceType())) {
-            throw new IllegalArgumentException("Device type is required.");
-        }
-        if (ValidationUtil.isBlank(job.getDeviceModel())) {
-            throw new IllegalArgumentException("Device model is required.");
-        }
-        if (ValidationUtil.isBlank(job.getIssueDescription())) {
-            throw new IllegalArgumentException("Issue description is required.");
-        }
-        if (!ValidationUtil.isNonNegative(job.getLaborFee())) {
-            throw new IllegalArgumentException("Labor fee cannot be negative.");
-        }
+    public List<RepairJob> getAllRepairJobs() throws SQLException {
+        Connection conn = DatabaseConfig.getInstance().getConnection();
+        return repairJobDAO.getAllRepairJobs(conn);
     }
 }
