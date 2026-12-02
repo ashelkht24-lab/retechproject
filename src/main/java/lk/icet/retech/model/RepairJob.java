@@ -1,144 +1,59 @@
 package lk.icet.retech.model;
 
 import java.math.BigDecimal;
-import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
 
 public class RepairJob {
-    private int id;
-    private String jobCode;
-    private int customerId;
-    private String customerName;
-    private String deviceType;
+    private String repairId;
+    private String customerId;
     private String deviceModel;
-    private String serialNumber;
     private String issueDescription;
-    private String assignedTechnician;
-    private String diagnosisNotes;
-    private LocalDate estimatedCompletionDate;
-    private String status; // PENDING, IN_PROGRESS, COMPLETED, DELIVERED, CANCELLED
-    private BigDecimal laborFee;
+    private LocalDateTime intakeDate;
+    private BigDecimal laborCharge;
+    private BigDecimal totalAmount;
+    private String status;
+    private List<RepairPartUsage> usedParts = new ArrayList<>();
 
-    public RepairJob() {
-    }
+    public RepairJob() {}
 
-    public RepairJob(String jobCode, int customerId, String deviceType, String deviceModel,
-                     String serialNumber, String issueDescription, String assignedTechnician,
-                     String diagnosisNotes, LocalDate estimatedCompletionDate,
-                     String status, BigDecimal laborFee) {
-        this.jobCode = jobCode;
+    public RepairJob(String repairId, String customerId, String deviceModel, String issueDescription,
+                     BigDecimal laborCharge, BigDecimal totalAmount, String status, List<RepairPartUsage> usedParts) {
+        this.repairId = repairId;
         this.customerId = customerId;
-        this.deviceType = deviceType;
         this.deviceModel = deviceModel;
-        this.serialNumber = serialNumber;
         this.issueDescription = issueDescription;
-        this.assignedTechnician = assignedTechnician;
-        this.diagnosisNotes = diagnosisNotes;
-        this.estimatedCompletionDate = estimatedCompletionDate;
+        this.laborCharge = laborCharge;
+        this.totalAmount = totalAmount;
         this.status = status;
-        this.laborFee = laborFee;
+        this.usedParts = usedParts != null ? usedParts : new ArrayList<>();
     }
 
-    public int getId() {
-        return id;
-    }
+    public String getRepairId() { return repairId; }
+    public void setRepairId(String repairId) { this.repairId = repairId; }
 
-    public void setId(int id) {
-        this.id = id;
-    }
+    public String getCustomerId() { return customerId; }
+    public void setCustomerId(String customerId) { this.customerId = customerId; }
 
-    public String getJobCode() {
-        return jobCode;
-    }
+    public String getDeviceModel() { return deviceModel; }
+    public void setDeviceModel(String deviceModel) { this.deviceModel = deviceModel; }
 
-    public void setJobCode(String jobCode) {
-        this.jobCode = jobCode;
-    }
+    public String getIssueDescription() { return issueDescription; }
+    public void setIssueDescription(String issueDescription) { this.issueDescription = issueDescription; }
 
-    public int getCustomerId() {
-        return customerId;
-    }
+    public LocalDateTime getIntakeDate() { return intakeDate; }
+    public void setIntakeDate(LocalDateTime intakeDate) { this.intakeDate = intakeDate; }
 
-    public void setCustomerId(int customerId) {
-        this.customerId = customerId;
-    }
+    public BigDecimal getLaborCharge() { return laborCharge; }
+    public void setLaborCharge(BigDecimal laborCharge) { this.laborCharge = laborCharge; }
 
-    public String getCustomerName() {
-        return customerName;
-    }
+    public BigDecimal getTotalAmount() { return totalAmount; }
+    public void setTotalAmount(BigDecimal totalAmount) { this.totalAmount = totalAmount; }
 
-    public void setCustomerName(String customerName) {
-        this.customerName = customerName;
-    }
+    public String getStatus() { return status; }
+    public void setStatus(String status) { this.status = status; }
 
-    public String getDeviceType() {
-        return deviceType;
-    }
-
-    public void setDeviceType(String deviceType) {
-        this.deviceType = deviceType;
-    }
-
-    public String getDeviceModel() {
-        return deviceModel;
-    }
-
-    public void setDeviceModel(String deviceModel) {
-        this.deviceModel = deviceModel;
-    }
-
-    public String getSerialNumber() {
-        return serialNumber;
-    }
-
-    public void setSerialNumber(String serialNumber) {
-        this.serialNumber = serialNumber;
-    }
-
-    public String getIssueDescription() {
-        return issueDescription;
-    }
-
-    public void setIssueDescription(String issueDescription) {
-        this.issueDescription = issueDescription;
-    }
-
-    public String getAssignedTechnician() {
-        return assignedTechnician;
-    }
-
-    public void setAssignedTechnician(String assignedTechnician) {
-        this.assignedTechnician = assignedTechnician;
-    }
-
-    public String getDiagnosisNotes() {
-        return diagnosisNotes;
-    }
-
-    public void setDiagnosisNotes(String diagnosisNotes) {
-        this.diagnosisNotes = diagnosisNotes;
-    }
-
-    public LocalDate getEstimatedCompletionDate() {
-        return estimatedCompletionDate;
-    }
-
-    public void setEstimatedCompletionDate(LocalDate estimatedCompletionDate) {
-        this.estimatedCompletionDate = estimatedCompletionDate;
-    }
-
-    public String getStatus() {
-        return status;
-    }
-
-    public void setStatus(String status) {
-        this.status = status;
-    }
-
-    public BigDecimal getLaborFee() {
-        return laborFee;
-    }
-
-    public void setLaborFee(BigDecimal laborFee) {
-        this.laborFee = laborFee;
-    }
+    public List<RepairPartUsage> getUsedParts() { return usedParts; }
+    public void setUsedParts(List<RepairPartUsage> usedParts) { this.usedParts = usedParts; }
 }
