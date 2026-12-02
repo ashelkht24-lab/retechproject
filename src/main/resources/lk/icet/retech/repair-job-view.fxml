@@ -32,7 +32,7 @@
             <Button text="Search" onAction="#handleSearch"/>
             <Button text="Reset" onAction="#handleResetSearch"/>
         </HBox>
-    </top>
+    </top>S
 
     <center>
         <HBox spacing="16">
