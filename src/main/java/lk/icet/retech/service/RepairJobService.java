@@ -17,7 +17,7 @@ public class RepairJobService {
     public boolean processRepairIntake(RepairJob job) throws Exception {
         Connection conn = null;
         try {
-            conn = DatabaseConfig.getInstance().getConnection();
+            conn = DatabaseConfig.getConnection();
             conn.setAutoCommit(false);
 
             BigDecimal partsTotal = BigDecimal.ZERO;
@@ -66,6 +66,7 @@ public class RepairJobService {
             if (conn != null) {
                 try {
                     conn.setAutoCommit(true);
+                    conn.close();
                 } catch (SQLException ex) {
                     ex.printStackTrace();
                 }
@@ -76,7 +77,7 @@ public class RepairJobService {
     public boolean cancelRepairAndRestoreStock(String repairId) throws Exception {
         Connection conn = null;
         try {
-            conn = DatabaseConfig.getInstance().getConnection();
+            conn = DatabaseConfig.getConnection();
             conn.setAutoCommit(false);
 
             String currentStatus = repairJobDAO.getRepairStatus(conn, repairId);
@@ -117,6 +118,7 @@ public class RepairJobService {
             if (conn != null) {
                 try {
                     conn.setAutoCommit(true);
+                    conn.close();
                 } catch (SQLException ex) {
                     ex.printStackTrace();
                 }
@@ -125,7 +127,8 @@ public class RepairJobService {
     }
 
     public List<RepairJob> getAllRepairJobs() throws SQLException {
-        Connection conn = DatabaseConfig.getInstance().getConnection();
-        return repairJobDAO.getAllRepairJobs(conn);
+        try (Connection conn = DatabaseConfig.getConnection()) {
+            return repairJobDAO.getAllRepairJobs(conn);
+        }
     }
 }
