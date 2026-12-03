@@ -2,7 +2,6 @@ package lk.icet.retech.controller;
 
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
-import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
 import javafx.scene.control.*;
 import javafx.scene.control.cell.PropertyValueFactory;
@@ -11,38 +10,41 @@ import lk.icet.retech.model.RepairPartUsage;
 import lk.icet.retech.service.RepairJobService;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Optional;
 
 public class RepairJobController {
 
-    @FXML private TextField txtRepairId;
+    // Top Search & Filter Controls
+    @FXML private ComboBox<String> cmbStatusFilter;
+    @FXML private TextField txtSearch;
+
+    // Left Form Controls (matching repair-job-view.fxml)
+    @FXML private TextField txtJobId;
+    @FXML private TextField txtJobCode;
     @FXML private TextField txtCustomerId;
+    @FXML private TextField txtDeviceType;
     @FXML private TextField txtDeviceModel;
-    @FXML private TextField txtLaborCharge;
-    @FXML private TextField txtIssue;
+    @FXML private TextField txtSerialNumber;
+    @FXML private TextField txtIssueDescription;
+    @FXML private TextField txtAssignedTechnician;
+    @FXML private TextArea txtDiagnosisNotes;
+    @FXML private DatePicker dpEstimatedDate;
+    @FXML private ComboBox<String> cmbStatus;
+    @FXML private TextField txtLaborFee;
+    @FXML private Label lblStatus;
 
-    @FXML private TextField txtPartId;
-    @FXML private TextField txtPartName;
-    @FXML private TextField txtUnitPrice;
-    @FXML private TextField txtQty;
-
-    @FXML private TableView<RepairPartUsage> tblSelectedParts;
-    @FXML private TableColumn<RepairPartUsage, String> colPartId;
-    @FXML private TableColumn<RepairPartUsage, String> colPartName;
-    @FXML private TableColumn<RepairPartUsage, Integer> colQty;
-    @FXML private TableColumn<RepairPartUsage, BigDecimal> colUnitPriceAtIssue;
-    @FXML private TableColumn<RepairPartUsage, BigDecimal> colLineTotal;
-
-    @FXML private Label lblTotalAmount;
-
-    @FXML private TableView<RepairJob> tblRepairs;
-    @FXML private TableColumn<RepairJob, String> colRepairId;
-    @FXML private TableColumn<RepairJob, String> colCustomerId;
-    @FXML private TableColumn<RepairJob, String> colDeviceModel;
-    @FXML private TableColumn<RepairJob, BigDecimal> colLaborCharge;
-    @FXML private TableColumn<RepairJob, BigDecimal> colTotalAmount;
+    // Right Table Controls (matching repair-job-view.fxml)
+    @FXML private TableView<RepairJob> tblJobs;
+    @FXML private TableColumn<RepairJob, String> colId;
+    @FXML private TableColumn<RepairJob, String> colJobCode;
+    @FXML private TableColumn<RepairJob, String> colCustomer;
+    @FXML private TableColumn<RepairJob, String> colDevice;
+    @FXML private TableColumn<RepairJob, String> colTechnician;
+    @FXML private TableColumn<RepairJob, LocalDate> colEstDate;
     @FXML private TableColumn<RepairJob, String> colStatus;
+    @FXML private TableColumn<RepairJob, BigDecimal> colLaborFee;
 
     private final RepairJobService repairJobService = new RepairJobService();
     private final ObservableList<RepairPartUsage> selectedParts = FXCollections.observableArrayList();
@@ -50,68 +52,161 @@ public class RepairJobController {
 
     @FXML
     public void initialize() {
-        colPartId.setCellValueFactory(new PropertyValueFactory<>("partId"));
-        colPartName.setCellValueFactory(new PropertyValueFactory<>("partName"));
-        colQty.setCellValueFactory(new PropertyValueFactory<>("qtyUsed"));
-        colUnitPriceAtIssue.setCellValueFactory(new PropertyValueFactory<>("unitPriceAtIssue"));
-        colLineTotal.setCellValueFactory(new PropertyValueFactory<>("lineTotal"));
-        tblSelectedParts.setItems(selectedParts);
+        if (cmbStatus != null) {
+            cmbStatus.setItems(FXCollections.observableArrayList("PENDING", "IN_PROGRESS", "COMPLETED", "CANCELLED"));
+            cmbStatus.getSelectionModel().selectFirst();
+        }
+        if (cmbStatusFilter != null) {
+            cmbStatusFilter.setItems(FXCollections.observableArrayList("ALL", "PENDING", "IN_PROGRESS", "COMPLETED", "CANCELLED"));
+            cmbStatusFilter.getSelectionModel().selectFirst();
+        }
 
-        colRepairId.setCellValueFactory(new PropertyValueFactory<>("repairId"));
-        colCustomerId.setCellValueFactory(new PropertyValueFactory<>("customerId"));
-        colDeviceModel.setCellValueFactory(new PropertyValueFactory<>("deviceModel"));
-        colLaborCharge.setCellValueFactory(new PropertyValueFactory<>("laborCharge"));
-        colTotalAmount.setCellValueFactory(new PropertyValueFactory<>("totalAmount"));
-        colStatus.setCellValueFactory(new PropertyValueFactory<>("status"));
-        tblRepairs.setItems(repairJobs);
+        if (colId != null) colId.setCellValueFactory(new PropertyValueFactory<>("repairId"));
+        if (colJobCode != null) colJobCode.setCellValueFactory(new PropertyValueFactory<>("repairId"));
+        if (colCustomer != null) colCustomer.setCellValueFactory(new PropertyValueFactory<>("customerId"));
+        if (colDevice != null) colDevice.setCellValueFactory(new PropertyValueFactory<>("deviceModel"));
+        if (colTechnician != null) colTechnician.setCellValueFactory(new PropertyValueFactory<>("assignedTechnician"));
+        if (colEstDate != null) colEstDate.setCellValueFactory(new PropertyValueFactory<>("estimatedDate"));
+        if (colStatus != null) colStatus.setCellValueFactory(new PropertyValueFactory<>("status"));
+        if (colLaborFee != null) colLaborFee.setCellValueFactory(new PropertyValueFactory<>("laborCharge"));
+        if (tblJobs != null) tblJobs.setItems(repairJobs);
 
         loadRepairs();
     }
 
     @FXML
-    private void handleAddPart() {
+    private void handleSearch() {
+        String keyword = (txtSearch != null && txtSearch.getText() != null)
+                ? txtSearch.getText().trim().toLowerCase()
+                : "";
+        String statusFilter = (cmbStatusFilter != null && cmbStatusFilter.getValue() != null)
+                ? cmbStatusFilter.getValue()
+                : "ALL";
+
         try {
-            String partId = txtPartId.getText().trim();
-            String partName = txtPartName.getText().trim();
-            BigDecimal unitPrice = new BigDecimal(txtUnitPrice.getText().trim());
-            int qty = Integer.parseInt(txtQty.getText().trim());
-
-            if (partId.isEmpty() || qty <= 0) {
-                showAlert(Alert.AlertType.WARNING, "Validation", "Enter a valid Part ID and quantity (> 0).");
-                return;
-            }
-
-            selectedParts.add(new RepairPartUsage(txtRepairId.getText().trim(), partId, partName, qty, unitPrice));
-            recalculateTotal();
-
-            txtPartId.clear();
-            txtPartName.clear();
-            txtUnitPrice.clear();
-            txtQty.clear();
-        } catch (NumberFormatException e) {
-            showAlert(Alert.AlertType.ERROR, "Input Error", "Enter valid numeric values for Unit Price and Qty.");
+            ObservableList<RepairJob> all = FXCollections.observableArrayList(repairJobService.getAllRepairJobs());
+            ObservableList<RepairJob> filtered = all.filtered(job -> {
+                boolean statusMatch = "ALL".equalsIgnoreCase(statusFilter)
+                        || (job.getStatus() != null && statusFilter.equalsIgnoreCase(job.getStatus()));
+                boolean textMatch = keyword.isEmpty()
+                        || (job.getRepairId() != null && job.getRepairId().toLowerCase().contains(keyword))
+                        || (job.getCustomerId() != null && job.getCustomerId().toLowerCase().contains(keyword))
+                        || (job.getDeviceModel() != null && job.getDeviceModel().toLowerCase().contains(keyword));
+                return statusMatch && textMatch;
+            });
+            repairJobs.setAll(filtered);
+            setStatusMessage("Showing " + filtered.size() + " repair job(s).");
+        } catch (Exception e) {
+            showAlert(Alert.AlertType.ERROR, "Search Error", e.getMessage());
         }
     }
 
     @FXML
+    private void handleResetSearch() {
+        if (txtSearch != null) txtSearch.clear();
+        if (cmbStatusFilter != null && !cmbStatusFilter.getItems().isEmpty()) {
+            cmbStatusFilter.getSelectionModel().selectFirst();
+        }
+        loadRepairs();
+    }
+
+    @FXML
+    private void handleAdd() {
+        handleSaveRepair();
+    }
+
+    @FXML
+    private void handleUpdate() {
+        try {
+            String jobCode = getTrimmedText(txtJobCode);
+            String customerId = getTrimmedText(txtCustomerId);
+            String deviceModel = getTrimmedText(txtDeviceModel);
+            String issue = getTrimmedText(txtIssueDescription);
+            BigDecimal labor = parseLaborFee();
+            String status = (cmbStatus != null && cmbStatus.getValue() != null) ? cmbStatus.getValue() : "PENDING";
+
+            if (jobCode.isEmpty() || customerId.isEmpty() || deviceModel.isEmpty()) {
+                showAlert(Alert.AlertType.WARNING, "Missing Fields", "Job Code, Customer ID, and Device Model are required.");
+                return;
+            }
+
+            if ("CANCELLED".equalsIgnoreCase(status)) {
+                if (repairJobService.cancelRepairAndRestoreStock(jobCode)) {
+                    showAlert(Alert.AlertType.INFORMATION, "Cancelled & Restored",
+                            "Repair marked as CANCELLED and spare part stock restored.");
+                    loadRepairs();
+                }
+                return;
+            }
+
+            RepairJob updatedJob = new RepairJob(
+                    jobCode, customerId, deviceModel, issue,
+                    labor, BigDecimal.ZERO, status, new ArrayList<>(selectedParts)
+            );
+            if (repairJobService.processRepairIntake(updatedJob)) {
+                showAlert(Alert.AlertType.INFORMATION, "Updated", "Repair job updated.");
+                loadRepairs();
+            }
+        } catch (Exception e) {
+            showAlert(Alert.AlertType.ERROR, "Update Failed", e.getMessage());
+        }
+    }
+
+    @FXML
+    private void handleDelete() {
+        RepairJob selected = getSelectedJob();
+        if (selected == null) {
+            showAlert(Alert.AlertType.WARNING, "No Selection", "Select a repair job to cancel/delete.");
+            return;
+        }
+        handleCancelRepair();
+    }
+
+    @FXML
+    private void handleClear() {
+        clearInputs();
+        setStatusMessage("Form cleared.");
+    }
+
+    @FXML
+    private void handleTableSelect() {
+        RepairJob selected = getSelectedJob();
+        if (selected == null) return;
+
+        if (txtJobCode != null && selected.getRepairId() != null) {
+            txtJobCode.setText(selected.getRepairId());
+        }
+        if (txtCustomerId != null && selected.getCustomerId() != null) {
+            txtCustomerId.setText(selected.getCustomerId());
+        }
+        if (txtDeviceModel != null && selected.getDeviceModel() != null) {
+            txtDeviceModel.setText(selected.getDeviceModel());
+        }
+        if (txtLaborFee != null && selected.getLaborCharge() != null) {
+            txtLaborFee.setText(selected.getLaborCharge().toString());
+        }
+        if (cmbStatus != null && selected.getStatus() != null) {
+            cmbStatus.setValue(selected.getStatus());
+        }
+    }
+
     private void handleSaveRepair() {
         try {
-            String repairId = txtRepairId.getText().trim();
-            String customerId = txtCustomerId.getText().trim();
-            String deviceModel = txtDeviceModel.getText().trim();
-            String issue = txtIssue.getText().trim();
-            BigDecimal labor = txtLaborCharge.getText().trim().isEmpty()
-                    ? BigDecimal.ZERO
-                    : new BigDecimal(txtLaborCharge.getText().trim());
+            String repairId = getTrimmedText(txtJobCode);
+            String customerId = getTrimmedText(txtCustomerId);
+            String deviceModel = getTrimmedText(txtDeviceModel);
+            String issue = getTrimmedText(txtIssueDescription);
+            BigDecimal labor = parseLaborFee();
+            String status = (cmbStatus != null && cmbStatus.getValue() != null) ? cmbStatus.getValue() : "PENDING";
 
             if (repairId.isEmpty() || customerId.isEmpty() || deviceModel.isEmpty()) {
-                showAlert(Alert.AlertType.WARNING, "Missing Fields", "Repair ID, Customer ID, and Device Model are required.");
+                showAlert(Alert.AlertType.WARNING, "Missing Fields", "Job Code, Customer ID, and Device Model are required.");
                 return;
             }
 
             RepairJob job = new RepairJob(
                     repairId, customerId, deviceModel, issue,
-                    labor, BigDecimal.ZERO, "PENDING", new ArrayList<>(selectedParts)
+                    labor, BigDecimal.ZERO, status, new ArrayList<>(selectedParts)
             );
 
             if (repairJobService.processRepairIntake(job)) {
@@ -125,9 +220,8 @@ public class RepairJobController {
         }
     }
 
-    @FXML
     private void handleCancelRepair() {
-        RepairJob selected = tblRepairs.getSelectionModel().getSelectedItem();
+        RepairJob selected = getSelectedJob();
         if (selected == null) {
             showAlert(Alert.AlertType.WARNING, "No Selection", "Select a repair record to cancel.");
             return;
@@ -149,6 +243,25 @@ public class RepairJobController {
         }
     }
 
+    private RepairJob getSelectedJob() {
+        return tblJobs != null ? tblJobs.getSelectionModel().getSelectedItem() : null;
+    }
+
+    private String getTrimmedText(TextInputControl field) {
+        return (field != null && field.getText() != null) ? field.getText().trim() : "";
+    }
+
+    private BigDecimal parseLaborFee() {
+        String raw = getTrimmedText(txtLaborFee);
+        return raw.isEmpty() ? BigDecimal.ZERO : new BigDecimal(raw);
+    }
+
+    private void setStatusMessage(String msg) {
+        if (lblStatus != null) {
+            lblStatus.setText(msg);
+        }
+    }
+
     private void loadRepairs() {
         try {
             repairJobs.setAll(repairJobService.getAllRepairJobs());
@@ -157,29 +270,19 @@ public class RepairJobController {
         }
     }
 
-    private void recalculateTotal() {
-        BigDecimal labor = BigDecimal.ZERO;
-        try {
-            if (!txtLaborCharge.getText().trim().isEmpty()) {
-                labor = new BigDecimal(txtLaborCharge.getText().trim());
-            }
-        } catch (NumberFormatException ignored) {}
-
-        BigDecimal partsSum = selectedParts.stream()
-                .map(RepairPartUsage::getLineTotal)
-                .reduce(BigDecimal.ZERO, BigDecimal::add);
-
-        lblTotalAmount.setText("Total: " + labor.add(partsSum));
-    }
-
     private void clearInputs() {
-        txtRepairId.clear();
-        txtCustomerId.clear();
-        txtDeviceModel.clear();
-        txtLaborCharge.clear();
-        txtIssue.clear();
+        if (txtJobId != null) txtJobId.clear();
+        if (txtJobCode != null) txtJobCode.clear();
+        if (txtCustomerId != null) txtCustomerId.clear();
+        if (txtDeviceType != null) txtDeviceType.clear();
+        if (txtDeviceModel != null) txtDeviceModel.clear();
+        if (txtSerialNumber != null) txtSerialNumber.clear();
+        if (txtIssueDescription != null) txtIssueDescription.clear();
+        if (txtAssignedTechnician != null) txtAssignedTechnician.clear();
+        if (txtDiagnosisNotes != null) txtDiagnosisNotes.clear();
+        if (dpEstimatedDate != null) dpEstimatedDate.setValue(null);
+        if (txtLaborFee != null) txtLaborFee.clear();
         selectedParts.clear();
-        lblTotalAmount.setText("Total: 0.00");
     }
 
     private void showAlert(Alert.AlertType type, String title, String message) {
@@ -188,8 +291,5 @@ public class RepairJobController {
         alert.setHeaderText(null);
         alert.setContentText(message);
         alert.showAndWait();
-    }
-
-    public void handleResetSearch(ActionEvent actionEvent) {
     }
 }
