@@ -130,7 +130,7 @@ public class RepairJobDAO {
                 job.setStatus(rs.getString("status"));
                 jobs.add(job);
             }
-        }S
+        }
         return jobs;
     }
 }
